@@ -9,7 +9,7 @@ declare class V86 {
   restart(): void;
   restore_state(state: ArrayBuffer): Promise<void>;
   save_state(): Promise<ArrayBuffer>;
-  keyboard_send_scancodes(codes: number[]): void;
+  keyboard_send_scancodes(codes: number[], delayMs?: number): Promise<void>;
   keyboard_send_text(text: string): void;
   is_running(): boolean;
   v86: any;

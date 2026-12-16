@@ -8,6 +8,7 @@ The app has no fake screen or video. It boots the official **Android-x86 4.4-r1*
 
 - **Emulator:** boots Android-x86 4.4-r1 in VESA mode with mouse and keyboard input. `← Back` sends Esc; `⌂ Home` sends the Home key.
 - **Boot helper:** picks the VESA entry in the Android-x86 boot menu automatically.
+- **APK install:** pick an `.apk` file (up to 60 MB). The page writes it to a 64 MiB FAT16 virtual disk, mounts it inside the running guest from the root console, and runs Android's real `pm install -r`. The panel shows reading, transfer, mount and install progress, then Android's own `Success` or failure text. No reboot is needed.
 - **Save state:** captures the complete v86 machine state (CPU, RAM, devices and video buffer) as an uncompressed raw state of about 570 MB. Uploads are split into 40 MiB parts.
 - **Local restore:** saves are kept in IndexedDB and restore in the same browser without an account.
 - **Account signup and sign-in:** Supabase Auth. Signup uses the "Confirm signup" email template with `{{ .Token }}`; the user enters the code to verify the email and sign in.
@@ -20,7 +21,9 @@ The app has no fake screen or video. It boots the official **Android-x86 4.4-r1*
 
 - Android 4.4 (KitKat, 2013), 32-bit x86, using the v86 core. This is much older and slower than a modern ARM64 Android emulator. Android-x86/ARM64 on Vetro was considered, but it needs about 8 GB RAM and a large prebuilt snapshot; it could not be built or tested in this environment.
 - No Google Play Services, Play Store, Play Integrity, banking apps, DRM apps, or apps that reject old Android versions.
-- Apps are not installed in this version. The guest has the Android-x86 bundled apps (Settings, Browser, Gallery, Clock, Calculator, Downloads, Music and others), but there is no APK upload path yet. The guest is offline and has no network card attached.
+- APK installs use a 64 MiB FAT16 disk and work while Android is running. Apps must support Android 4.4 and be 60 MB or smaller. The guest is offline and has no network card attached, so apps that download data or need Google Play services will not work. The first install on a fresh boot can take several minutes while Android scans and optimizes the APK; the panel waits up to 5 minutes.
+- Installing over a built-in system app with a different signing key fails with `INSTALL_PARSE_FAILED_INCONSISTENT_CERTIFICATES`; for example, the bundled `AndroidTerm` already uses the `jackpal.androidterm` package name.
+- Save states include the APK transfer disk. States saved by builds before APK install existed are marked "Other version" and cannot be restored.
 - First boot downloads image sectors on demand and takes a few minutes. Software emulation is slow: expect an old-netbook feel, not phone speed.
 - A save state is tied to the pinned v86 version, ISO, and memory/video settings. It is not portable to another emulator core.
 - The first boot may show an **"Unfortunately, Bluetooth Share has stopped"** dialog because the emulated PC has no Bluetooth hardware. Tap OK to dismiss it. That is a guest limitation, not a page error.
@@ -63,28 +66,33 @@ The browser uses only the public URL and the publishable/anon key. Never put a `
 
 ## Cloudflare deployment
 
-These steps are prepared, but **not executed**: the Cloudflare connection inside Freebuff failed with `Invalid format for X-Auth-Key header` even after reconnecting. The Worker and Pages build configuration are in the repository.
+The Cloudflare connection inside Freebuff fails with `Invalid format for X-Auth-Key header`, so deployment uses **Wrangler in GitHub Actions** instead. Add these five repository secrets in GitHub under **Settings → Secrets and variables → Actions → New repository secret**:
 
-Deploy the ISO proxy first:
+| Secret | Value |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | API token with **Account → Workers Scripts → Edit**, **Account → Cloudflare Pages → Edit**, and **Account → Account Settings → Read**. R2 is not needed. |
+| `CLOUDFLARE_ACCOUNT_ID` | The account ID shown in the Cloudflare dashboard URL or on the Workers & Pages overview page. |
+| `VITE_SUPABASE_URL` | Supabase project URL, for example `https://<project>.supabase.co`. |
+| `VITE_SUPABASE_ANON_KEY` | Supabase publishable/anon key. |
+| `VITE_ISO_URL` | `https://web-android-iso.<your-subdomain>.workers.dev/iso`, using your `workers.dev` subdomain. |
+
+`.github/workflows/deploy.yml` runs on every push to `main` and can also be started manually from the GitHub **Actions** tab. It checks the secrets, builds `dist` with the `VITE_*` values, deploys the Worker in `worker/`, creates the `web-android` Pages project if it does not exist, and deploys `dist` to Pages production branch `main`.
+
+To deploy manually instead, run:
 
 ```bash
 cd worker
 npx wrangler deploy
-```
 
-Then build the frontend with the Worker URL and deploy it to Pages:
-
-```bash
+cd ..
 VITE_ISO_URL="https://web-android-iso.<subdomain>.workers.dev/iso" \
 VITE_SUPABASE_URL="https://<project>.supabase.co" \
 VITE_SUPABASE_ANON_KEY="<publishable-key>" \
 npm run build
 
 npx wrangler pages project create web-android --production-branch main
-npx wrangler pages deploy dist --project-name web-android
+npx wrangler pages deploy dist --project-name web-android --branch main
 ```
-
-The deploy token needs **Workers Scripts: Edit**, **Workers R2 Storage: Edit** (only if R2 is used later), **Cloudflare Pages: Edit**, and **Account Settings: Read**. The current Worker does not need R2; it proxies the archive.org ISO with caching headers.
 
 Equivalent dashboard environment variables for Pages: `VITE_ISO_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
 
@@ -93,7 +101,8 @@ Equivalent dashboard environment variables for Pages: `VITE_ISO_URL`, `VITE_SUPA
 ```
 index.html                  app shell and panels
 src/main.ts                 UI, auth flow, save/restore orchestration
-src/emulator.ts             v86 wrapper, boot menu keys, snapshot calls
+src/emulator.ts             v86 wrapper, boot menu keys, snapshot calls, APK install
+src/fat16.ts                FAT16 disk builder/reader for APK transfer and results
 src/snapshots.ts            snapshot metadata, Supabase Storage/table operations
 src/localdb.ts              IndexedDB browser copies
 supabase/schema.sql         table, RLS, bucket and storage policies
@@ -104,7 +113,7 @@ public/v86/                 runtime copied from npm; BIOS downloaded at build ti
 
 ## Verification notes
 
-Tested in the cloud browser against the real ISO and the real Supabase project: boot to the Android Welcome screen, local save and restore, cloud upload in 15 parts, sign-in, and restore from the account in a fresh browser session. Row-level security was checked with a second user id. OTP email verification needs an inbox code and was not completed end to end; the signup request and code-entry screen were exercised.
+Tested in the cloud browser against the real ISO and the real Supabase project: boot to the Android Welcome screen, local save and restore, cloud upload in 15 parts, sign-in, and restore from the account in a fresh browser session. Row-level security was checked with a second user id. OTP email verification needs an inbox code and was not completed end to end; the signup request and code-entry screen were exercised. APK install was tested with the F-Droid build of Hacker's Keyboard: Android's `pm install -r` reported `Success`, the APK was installed at `/data/app/org.pocketworkstation.pckeyboard-1.apk`, and the app launched to its setup screen. Installing the bundled `AndroidTerm` package name from a differently signed APK fails with Android's signature-mismatch error.
 
 ## Licences
 

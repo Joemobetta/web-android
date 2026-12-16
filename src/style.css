@@ -223,6 +223,16 @@ input:hover { border-color: var(--line-strong); }
 
 .save-row { display: flex; gap: 8px; }
 .save-row input { flex: 1; min-width: 0; }
+.apk-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.apk-file { min-width: 0; flex: 1; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.apk-progress { margin-top: 13px; }
+.apk-track { height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.apk-bar { height: 100%; width: 0%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--cyan)); transition: width 0.3s ease; }
+.apk-bar.is-done { background: var(--accent); }
+.apk-bar.is-error { background: var(--danger); }
+.apk-status { margin: 8px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.apk-status[data-kind="error"] { color: var(--danger); }
+.apk-note { margin-bottom: 0; }
 .save-note { margin: 8px 0 14px; color: var(--dim); font-size: 11px; min-height: 16px; line-height: 1.4; }
 .states-scroll { display: flex; flex-direction: column; gap: 17px; }
 .list-block { display: flex; flex-direction: column; gap: 8px; }

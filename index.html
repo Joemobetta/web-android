@@ -92,6 +92,28 @@
 
         <section class="panel">
           <div class="panel-head">
+            <p class="eyebrow">INSTALL APK</p>
+            <span class="panel-tag">ANDROID 4.4</span>
+          </div>
+          <p class="panel-copy">
+            Pick an APK (up to 60 MB). DroidDeck writes it to a small virtual disk, mounts it inside
+            Android, and runs the real package installer. The guest is offline and on Android 4.4,
+            so apps that need Google Play services or a newer Android will not work.
+          </p>
+          <div class="apk-row">
+            <input id="apk-input" type="file" accept=".apk,application/vnd.android.package-archive" hidden />
+            <button id="apk-btn" class="btn primary" type="button" disabled>Choose APK</button>
+            <span id="apk-file" class="apk-file">No file chosen</span>
+          </div>
+          <div id="apk-progress" class="apk-progress" hidden>
+            <div class="apk-track"><div id="apk-bar" class="apk-bar"></div></div>
+            <p id="apk-status" class="apk-status" aria-live="polite"></p>
+          </div>
+          <p id="apk-note" class="save-note apk-note">Start the emulator to enable APK installs.</p>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
             <p class="eyebrow">SAVE STATES</p>
             <span class="panel-tag">LOCAL + CLOUD</span>
           </div>

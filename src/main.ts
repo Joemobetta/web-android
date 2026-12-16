@@ -48,6 +48,13 @@ const accountUsageText = byId<HTMLSpanElement>('account-usage-text');
 const accountUsageBar = byId<HTMLDivElement>('account-usage-bar');
 const cloudStatesEl = byId<HTMLDivElement>('cloud-states');
 const localStatesEl = byId<HTMLDivElement>('local-states');
+const apkInput = byId<HTMLInputElement>('apk-input');
+const apkBtn = byId<HTMLButtonElement>('apk-btn');
+const apkFile = byId<HTMLSpanElement>('apk-file');
+const apkProgress = byId<HTMLDivElement>('apk-progress');
+const apkBar = byId<HTMLDivElement>('apk-bar');
+const apkStatus = byId<HTMLParagraphElement>('apk-status');
+const apkNote = byId<HTMLParagraphElement>('apk-note');
 
 const isoUrl = import.meta.env.VITE_ISO_URL?.trim() || '/android-x86.iso';
 
@@ -62,6 +69,7 @@ let resendUntil = 0;
 let resendTicker: number | null = null;
 let saving = false;
 let restoring = false;
+let installing = false;
 let starting = false;
 let startPromise: Promise<void> | null = null;
 let emuStarted = false;
@@ -228,6 +236,70 @@ overlayBtn.addEventListener('click', () => {
 backBtn.addEventListener('click', () => emulator.pressBack());
 homeBtn.addEventListener('click', () => emulator.pressHome());
 
+/* ----------------------------- APK install ----------------------------- */
+
+function setApkProgress(message: string, fraction: number): void {
+  apkProgress.hidden = false;
+  apkBar.classList.remove('is-error', 'is-done');
+  apkBar.style.width = `${Math.max(0, Math.min(1, fraction)) * 100}%`;
+  apkStatus.textContent = message;
+  apkStatus.dataset.kind = 'info';
+}
+
+function refreshInstallControls(): void {
+  const locked = !emuStarted || installing || saving || restoring;
+  apkBtn.disabled = locked;
+  if (!installing) {
+    apkBtn.textContent = 'Choose APK';
+    apkNote.textContent = emuStarted
+      ? 'APKs must support Android 4.4. The guest has no network card.'
+      : 'Start the emulator to enable APK installs.';
+  }
+}
+
+async function handleInstallApk(file: File): Promise<void> {
+  if (!emuStarted || installing || saving || restoring) {
+    showToast('Start the emulator and wait until it is ready before installing an APK.', 'error');
+    return;
+  }
+  if (!file.name.toLowerCase().endsWith('.apk')) {
+    showToast('Pick an .apk file.', 'error');
+    return;
+  }
+
+  installing = true;
+  apkFile.textContent = `${file.name} (${formatBytes(file.size)})`;
+  apkBtn.textContent = 'Installing...';
+  apkNote.textContent = 'Keep this tab open while Android installs the APK.';
+  setApkProgress('Reading the APK file...', 0.02);
+  refreshSaveControls();
+  try {
+    await emulator.installApk(file, (message, fraction) => {
+      setApkProgress(message, fraction);
+    });
+    setApkProgress(`Installed "${file.name}". Open Android's app list to run it.`, 1);
+    apkBar.classList.add('is-done');
+    showToast(`Installed "${file.name}".`);
+  } catch (error) {
+    setApkProgress(`Install failed: ${errText(error)}`, 1);
+    apkBar.classList.add('is-error');
+    showToast(`APK install failed: ${errText(error)}`, 'error');
+  } finally {
+    installing = false;
+    refreshSaveControls();
+  }
+}
+
+apkBtn.addEventListener('click', () => {
+  if (!apkBtn.disabled) apkInput.click();
+});
+
+apkInput.addEventListener('change', () => {
+  const file = apkInput.files?.[0] ?? null;
+  apkInput.value = '';
+  if (file) void handleInstallApk(file);
+});
+
 function defaultSaveHint(): string {
   if (!emuStarted) return 'Start the emulator to enable saving.';
   if (user) return 'Saves in this browser and uploads to your account.';
@@ -235,10 +307,11 @@ function defaultSaveHint(): string {
 }
 
 function refreshSaveControls(): void {
-  const locked = !emuStarted || saving || restoring;
+  const locked = !emuStarted || saving || restoring || installing;
   saveBtn.disabled = locked;
   saveNameInput.disabled = locked;
   if (!saving && !restoring) saveNote.textContent = defaultSaveHint();
+  refreshInstallControls();
 }
 
 /* ----------------------------- Local save states ----------------------------- */
@@ -361,7 +434,7 @@ async function loadCloudStates(): Promise<void> {
 /* ----------------------------- Save and restore ----------------------------- */
 
 async function handleSave(): Promise<void> {
-  if (!emuStarted || saving || restoring) return;
+  if (!emuStarted || saving || restoring || installing) return;
   const name = (saveNameInput.value.trim() || defaultStateName()).slice(0, 80);
   saving = true;
   refreshSaveControls();
@@ -500,7 +573,7 @@ async function restoreBlob(snapshotBlob: Blob, label: string): Promise<void> {
 }
 
 async function tryRestore(load: () => Promise<void>): Promise<void> {
-  if (restoring) return;
+  if (restoring || installing) return;
   restoring = true;
   refreshSaveControls();
   try {

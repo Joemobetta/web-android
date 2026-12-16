@@ -31,7 +31,7 @@ export interface SnapshotRow {
 export function isCompatible(meta: Partial<SnapshotMeta> | undefined | null): boolean {
   return Boolean(
     meta &&
-      meta.format === 1 &&
+      meta.format === 2 &&
       meta.core === 'v86-0.5.494' &&
       meta.guest === 'android-x86-4.4-r1' &&
       meta.memoryMb === 512 &&
