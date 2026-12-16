@@ -1,0 +1,7 @@
+name = "web-android-iso"
+main = "index.js"
+compatibility_date = "2026-12-16"
+# Optional: point at a mirror you control. The default is the Internet Archive copy
+# of the official Android-x86 4.4-r1 ISO (SHA-1 dce96b2ff7e81cc7c2a884f6028f114ca3133c20).
+# [vars]
+# ISO_UPSTREAM = "https://your-mirror.example/android-x86-4.4-r1.iso"

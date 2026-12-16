@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+.env.local
+public/v86/libv86.js
+public/v86/libv86.mjs
+public/v86/*.wasm
+public/v86/*.bin
+screenshots
+*.log
+.DS_Store
