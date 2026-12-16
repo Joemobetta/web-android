@@ -25,6 +25,7 @@ The app has no fake screen or video. It boots the official **Android-x86 4.4-r1*
 - A save state is tied to the pinned v86 version, ISO, and memory/video settings. It is not portable to another emulator core.
 - The first boot may show an **"Unfortunately, Bluetooth Share has stopped"** dialog because the emulated PC has no Bluetooth hardware. Tap OK to dismiss it. That is a guest limitation, not a page error.
 - Saving when a tab closes is not automatic. Click **Save state** first.
+- A snapshot captures the screen exactly as it is. If Android has turned the display off, the restored screen is black; wake the guest before saving.
 
 ## Stack
 
@@ -103,7 +104,7 @@ public/v86/                 runtime copied from npm; BIOS downloaded at build ti
 
 ## Verification notes
 
-See the hand-off notes in the final response for what was actually exercised in the cloud browser. In short: boot, sign-in, save, reload, restore and cross-browser restore were tested against the real ISO and the real Supabase project. OTP email verification needs an inbox code and is not covered by an automated test.
+Tested in the cloud browser against the real ISO and the real Supabase project: boot to the Android Welcome screen, local save and restore, cloud upload in 15 parts, sign-in, and restore from the account in a fresh browser session. Row-level security was checked with a second user id. OTP email verification needs an inbox code and was not completed end to end; the signup request and code-entry screen were exercised.
 
 ## Licences
 
