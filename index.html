@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b0d12" />
+    <meta
+      name="description"
+      content="A real Android-x86 4.4 emulator in your browser, with save states and optional account sync."
+    />
+    <title>DroidDeck — Android in your browser</title>
+  </head>
+  <body>
+    <div class="bg-grid" aria-hidden="true"></div>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="DroidDeck home">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="brand-name">DROID<span>DECK</span></span>
+      </a>
+      <div class="top-meta">
+        <span class="pill">v86 core</span>
+        <span class="pill">Android-x86 4.4-r1</span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="stage-card">
+        <div class="stage-head">
+          <div>
+            <p class="eyebrow">REAL X86 EMULATION · NO MOCK SCREEN</p>
+            <h1>Android,<br /><em>in your browser.</em></h1>
+          </div>
+          <div class="status" title="Emulator status">
+            <span id="status-dot" class="status-dot" data-status="idle"></span>
+            <span id="status-text">Not started</span>
+          </div>
+        </div>
+
+        <div class="device">
+          <div class="device-bar">
+            <span class="device-brand"><i></i> ANDROID-X86</span>
+            <span>4.4-r1 · 512 MB RAM · 64 MB video</span>
+          </div>
+          <div class="screen-shell">
+            <div id="screen-container" class="screen-container" aria-label="Android emulator screen"></div>
+            <div id="screen-overlay" class="screen-overlay">
+              <div class="overlay-inner">
+                <p id="overlay-kicker" class="eyebrow">REAL ANDROID-X86 EMULATION</p>
+                <h2 id="overlay-title">Android, right in your browser.</h2>
+                <p id="overlay-text">
+                  A real Android-x86 4.4 machine runs inside this tab using the v86 core. The 343 MB
+                  image streams as needed, so the first boot takes a few minutes.
+                </p>
+                <div id="overlay-spinner" class="spinner" hidden aria-hidden="true"></div>
+                <button id="overlay-btn" class="btn primary big" type="button">Start Android</button>
+              </div>
+            </div>
+          </div>
+          <div class="device-controls">
+            <button id="back-btn" class="btn ghost small" type="button">← Back</button>
+            <button id="home-btn" class="btn ghost small" type="button">⌂ Home</button>
+            <span class="hint">Click the screen to focus it. Keyboard input goes to Android.</span>
+          </div>
+        </div>
+
+        <div class="facts">
+          <div class="fact">
+            <span class="fact-num">Real JIT core</span>
+            <span class="fact-label">v86 runs guest x86 code as WebAssembly</span>
+          </div>
+          <div class="fact">
+            <span class="fact-num">Full snapshot</span>
+            <span class="fact-label">CPU, RAM, devices and video captured together</span>
+          </div>
+          <div class="fact">
+            <span class="fact-num">Offline guest</span>
+            <span class="fact-label">No network card is attached to this version</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side">
+        <section class="panel">
+          <div class="panel-head">
+            <p class="eyebrow">ACCOUNT</p>
+            <span class="panel-tag">SUPABASE AUTH</span>
+          </div>
+          <div id="account-body" class="account-body">
+            <div class="empty">Loading account...</div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <p class="eyebrow">SAVE STATES</p>
+            <span class="panel-tag">LOCAL + CLOUD</span>
+          </div>
+          <p class="panel-copy">
+            Freeze the whole machine at one moment. Restore it later in this browser, or from your
+            account on another computer.
+          </p>
+          <div class="save-row">
+            <input id="save-name" type="text" maxlength="80" placeholder="State name (optional)" autocomplete="off" />
+            <button id="save-btn" class="btn primary" type="button" disabled>Save state</button>
+          </div>
+          <p id="save-note" class="save-note">Start the emulator to enable saving.</p>
+
+          <div class="states-scroll">
+            <div id="account-states-block" class="list-block" hidden>
+              <div class="list-head">
+                <span class="list-label">IN YOUR ACCOUNT</span>
+                <button id="restore-latest-btn" class="link-btn" type="button" disabled>Restore latest</button>
+              </div>
+              <div class="usage-line">
+                <span id="account-usage-text">0 B used</span>
+                <div class="usage-track"><div id="account-usage-bar" class="usage-bar"></div></div>
+              </div>
+              <div id="cloud-states" class="state-list"></div>
+            </div>
+
+            <div class="list-block">
+              <div class="list-head">
+                <span class="list-label">ON THIS BROWSER</span>
+              </div>
+              <div id="local-states" class="state-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <p class="footnote">
+          Android is a trademark of Google LLC. This independent project is not affiliated with or
+          endorsed by Google. Emulator core: v86 (BSD-2-Clause).
+        </p>
+      </aside>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/v86/libv86.js"></script>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
