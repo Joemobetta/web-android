@@ -29,7 +29,7 @@ The app has no fake screen or video. It boots the official **Android-x86 4.4-r1*
 ## Stack
 
 - **Frontend:** Vite, TypeScript, plain CSS. No UI framework.
-- **Emulator:** `v86@0.5.494` (BSD-2-Clause). The runtime is copied from `node_modules/v86/build` into `public/v86` by `scripts/copy-v86-assets.mjs`.
+- **Emulator:** `v86@0.5.494` (BSD-2-Clause). The runtime is copied from `node_modules/v86/build` into `public/v86` by `scripts/copy-v86-assets.mjs`; the SeaBIOS and VGA BIOS files are downloaded from the v86 project's public CDN when missing.
 - **Guest image:** Android-x86 4.4-r1 ISO, 359,661,568 bytes, SHA-1 `dce96b2ff7e81cc7c2a884f6028f114ca3133c20`. It is not in the repository. The dev server streams it from `ISO_LOCAL_PATH` or the Internet Archive mirror with byte-range support.
 - **Auth and data:** Supabase Auth + Postgres (RLS) + private Storage bucket `webdroid-snapshots`.
 - **Deploy target:** Cloudflare Pages for the built frontend, and the Worker in `worker/` as a CORS and Range proxy for the ISO.
@@ -98,7 +98,7 @@ src/localdb.ts              IndexedDB browser copies
 supabase/schema.sql         table, RLS, bucket and storage policies
 worker/index.js             Cloudflare Worker ISO proxy (Range + CORS)
 scripts/copy-v86-assets.mjs copies v86 runtime before dev/build
-public/v86/                 BIOS files (committed); runtime copied from npm
+public/v86/                 runtime copied from npm; BIOS downloaded at build time
 ```
 
 ## Verification notes

@@ -1,8 +1,7 @@
 // Copies the v86 runtime from node_modules into public/v86 before dev/build.
-// The BIOS files are committed as .gz and unpacked here.
+// The BIOS files are downloaded from the v86 project's public CDN when missing.
 import fs from 'node:fs';
 import path from 'node:path';
-import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -18,15 +17,16 @@ for (const file of ['libv86.js', 'v86.wasm', 'v86-fallback.wasm']) {
   }
   fs.copyFileSync(src, path.join(to, file));
 }
+const BIOS_BASE = 'https://cdn.jsdelivr.net/gh/copy/v86@master/bios';
 for (const file of ['seabios.bin', 'vgabios.bin']) {
   const target = path.join(to, file);
-  const packed = `${target}.gz`;
-  if (!fs.existsSync(target) && fs.existsSync(packed)) {
-    fs.writeFileSync(target, zlib.gunzipSync(fs.readFileSync(packed)));
-  }
   if (!fs.existsSync(target)) {
-    console.error(`Missing public/v86/${file} or ${file}.gz.`);
-    process.exit(1);
+    const response = await fetch(`${BIOS_BASE}/${file}`);
+    if (!response.ok) {
+      console.error(`Could not download ${file}: HTTP ${response.status}`);
+      process.exit(1);
+    }
+    fs.writeFileSync(target, Buffer.from(await response.arrayBuffer()));
   }
 }
 console.log('v86 runtime assets are ready in public/v86.');
