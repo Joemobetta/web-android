@@ -8,8 +8,11 @@ const DEFAULT_UPSTREAM =
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
-  'Access-Control-Allow-Headers': 'Range, Content-Type',
-  'Access-Control-Expose-Headers': 'Accept-Ranges, Content-Length, Content-Range, Content-Type',
+  // v86 sends X-Accept-Encoding on every ranged read. Without it in this
+  // list, the browser blocks the ISO request during the CORS preflight.
+  'Access-Control-Allow-Headers': 'Range, Content-Type, X-Accept-Encoding',
+  'Access-Control-Expose-Headers': 'Accept-Ranges, Content-Length, Content-Range, Content-Type, Content-Encoding',
+  'Access-Control-Max-Age': '86400',
 };
 
 export default {
